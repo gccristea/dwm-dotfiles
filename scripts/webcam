@@ -1,0 +1,15 @@
+#!/bin/sh
+# Open the first available V4L2 camera with mpv, as in the original LARBS setup.
+set -- /dev/video[0-9]*
+if [ "$1" = '/dev/video[0-9]*' ]; then
+		notify-send --app-name="Webcam" "Camera unavailable" "No video device was found."
+	exit 1
+fi
+
+if [ "$#" -gt 1 ]; then
+	device=$(printf '%s\n' "$@" | dmenu -i -p 'Choose camera:') || exit 0
+else
+	device=$1
+fi
+[ -n "$device" ] || exit 0
+exec mpv --profile=low-latency --untimed "av://v4l2:$device"

@@ -1,0 +1,16 @@
+#!/bin/sh
+
+case $BLOCK_BUTTON in
+	1) notify-send --app-name="Memory usage" "Top memory-using applications" "$(ps axch -o comm=,%mem= | sort -nrk2 | head -n 5 | awk '{ printf "• %s — %s%%\n", $1, $2 }')" ;;
+	2) setsid -f "$TERMINAL" -e htop ;;
+	3) notify-send "🧠 Memory module" "\- Shows Memory Used (%).
+- Click to show memory hogs.
+- Middle click to open htop." ;;
+esac
+
+free="$(free --mebi)"
+free="${free#*Mem:}"
+
+set -- $free
+
+printf " %d%%\n" "$(( $2 * 100 / $1 ))"

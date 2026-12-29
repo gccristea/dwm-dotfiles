@@ -1,0 +1,15 @@
+@define-color link_color_breeze #926ee4;
+@define-color theme_button_decoration_focus_breeze #926ee4;
+@define-color theme_button_decoration_focus_backdrop_breeze #926ee4;
+@define-color theme_button_decoration_focus_insensitive_breeze #4a406a;
+@define-color theme_button_decoration_focus_backdrop_insensitive_breeze #4a406a;
+@define-color theme_button_decoration_hover_breeze #926ee4;
+@define-color theme_button_decoration_hover_backdrop_breeze #926ee4;
+@define-color theme_button_decoration_hover_insensitive_breeze #4a406a;
+@define-color theme_button_decoration_hover_backdrop_insensitive_breeze #4a406a;
+@define-color theme_hovering_selected_bg_color_breeze #926ee4;
+@define-color theme_selected_bg_color_breeze #6c53a6;
+@define-color theme_unfocused_selected_bg_color_breeze #362c50;
+@define-color theme_unfocused_selected_bg_color_alt_breeze #362c50;
+@define-color theme_view_active_decoration_color_breeze #926ee4;
+@define-color theme_view_hover_decoration_color_breeze #926ee4;

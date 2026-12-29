@@ -1,0 +1,79 @@
+#!/bin/sh
+# Start the dwm session (called by Ly through dwm.desktop).
+export PATH="$HOME/.local/bin:$PATH"
+export TERMINAL=st BROWSER=firefox
+export CM_LAUNCHER=dmenu
+export QT_QPA_PLATFORMTHEME=qt6ct
+export XCURSOR_THEME=Bibata-Modern-Classic XCURSOR_SIZE=24
+export XDG_CURRENT_DESKTOP=dwm
+export XDG_SESSION_TYPE=x11
+
+mkdir -p "$HOME/.local/state"
+exec >"$HOME/.local/state/dwm.log" 2>&1
+
+dbus-update-activation-environment --systemd DISPLAY XAUTHORITY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE QT_QPA_PLATFORMTHEME XCURSOR_THEME XCURSOR_SIZE
+if command -v gnome-keyring-daemon >/dev/null 2>&1; then
+	eval "$(gnome-keyring-daemon --start --components=secrets,pkcs11,ssh)"
+	export SSH_AUTH_SOCK GNOME_KEYRING_CONTROL
+	dbus-update-activation-environment --systemd SSH_AUTH_SOCK GNOME_KEYRING_CONTROL
+fi
+if command -v setxkbmap >/dev/null 2>&1; then
+	setxkbmap -layout ro -option caps:super
+fi
+if command -v xrdb >/dev/null 2>&1 && [ -f "$HOME/.Xresources" ]; then
+	xrdb -merge "$HOME/.Xresources"
+fi
+if command -v gsettings >/dev/null 2>&1; then
+	gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark'
+	gsettings set org.gnome.desktop.interface gtk-theme 'Breeze-Dark'
+	gsettings set org.gnome.desktop.interface icon-theme 'Papirus-Dark'
+	gsettings set org.gnome.desktop.interface cursor-theme 'Bibata-Modern-Classic'
+	gsettings set org.gnome.desktop.interface cursor-size 24
+	gsettings set org.gnome.desktop.interface font-name 'Noto Sans 10'
+	gsettings set org.gnome.desktop.interface monospace-font-name 'Hack 10'
+	gsettings set org.gnome.desktop.interface enable-animations false
+fi
+xsetroot -cursor_name left_ptr
+
+# Apply an optional XRandR layout script saved as ~/.screenlayout/default.sh.
+display_layout="$HOME/.screenlayout/default.sh"
+if [ -r "$display_layout" ]; then
+	sh "$display_layout"
+fi
+
+# Use the selected animated video, static Thunar wallpaper, or first image in ~/Pictures/wallpapers.
+wallpaper_started=0
+animated_wallpaper="$HOME/.local/state/wallpaper-animated"
+if [ ! -f "$animated_wallpaper" ] && [ -f "$HOME/.local/state/wallpaper-gif" ]; then
+	animated_wallpaper="$HOME/.local/state/wallpaper-gif"
+fi
+if [ -f "$animated_wallpaper" ] && command -v set-video-wallpaper >/dev/null 2>&1; then
+	set-video-wallpaper "$animated_wallpaper" && wallpaper_started=1
+fi
+if [ "$wallpaper_started" = 0 ] && [ -f "$HOME/.local/state/wallpaper" ]; then
+	wall="$HOME/.local/state/wallpaper"
+	[ -n "$wall" ] && xwallpaper --stretch "$wall"
+elif [ "$wallpaper_started" = 0 ]; then
+	wall=$(find "$HOME/Pictures/wallpapers" -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' \) 2>/dev/null | sort | head -n 1)
+	if [ -n "$wall" ]; then xwallpaper --stretch "$wall"; else xsetroot -solid '#000000'; fi
+fi
+
+if command -v xsettingsd >/dev/null 2>&1 && [ -f "$HOME/.config/xsettingsd/dwm.conf" ]; then
+	xsettingsd -c "$HOME/.config/xsettingsd/dwm.conf" &
+fi
+if command -v touchegg >/dev/null 2>&1; then
+	touchegg --client &
+fi
+dunst &
+if command -v clipmenud >/dev/null 2>&1; then
+	clipmenud &
+fi
+xcompmgr &
+/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1 &
+kdeconnect-cli --refresh &      # Start KDE Connect.
+thunar --daemon &               # Enable automatic USB mounting.
+if command -v stalonetray >/dev/null 2>&1; then
+	stalonetray --geometry 8x1-0+0 --icon-size 16 --slot-size 18 \
+		--window-type dock --window-strut none --window-layer top --background '#0b0b0e' &
+fi
+exec dwm

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<actions>
+<action>
+	<icon>utilities-terminal</icon>
+	<name>Open terminal here</name>
+	<unique-id>dwm-terminal-here</unique-id>
+	<command>sh -c 'cd "$1" &amp;&amp; exec st' sh %f</command>
+	<description>Open a terminal in this folder</description>
+	<patterns>*</patterns>
+	<directories/>
+</action>
+<action>
+	<icon>preferences-desktop-wallpaper</icon>
+	<name>Set as background</name>
+	<unique-id>dwm-set-wallpaper-real</unique-id>
+	<command>sh -c 'image=$(realpath -- "$1") &amp;&amp; mkdir -p "$HOME/.local/state" &amp;&amp; /usr/local/bin/stop-video-wallpaper &amp;&amp; ln -sfn "$image" "$HOME/.local/state/wallpaper" &amp;&amp; xwallpaper --stretch "$image"' sh %f</command>
+	<description>Set this image as the desktop background and keep it for the next login</description>
+	<patterns>*.jpg;*.jpeg;*.png;*.JPG;*.JPEG;*.PNG;*.webp;*.bmp</patterns>
+	<image-files/>
+</action>
+<action>
+	<icon>video-x-generic</icon>
+	<name>Set animated background</name>
+	<unique-id>dwm-set-animated-wallpaper</unique-id>
+	<command>/usr/local/bin/set-video-wallpaper %f</command>
+	<description>Loop this GIF or video behind windows as an animated desktop background</description>
+	<patterns>*.gif;*.GIF;*.mp4;*.MP4;*.m4v;*.M4V;*.mkv;*.MKV;*.webm;*.WEBM;*.mov;*.MOV;*.avi;*.AVI;*.mpg;*.MPG;*.mpeg;*.MPEG;*.ogv;*.OGV</patterns>
+	<image-files/>
+	<video-files/>
+</action>
+</actions>

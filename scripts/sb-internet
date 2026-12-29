@@ -1,0 +1,26 @@
+#!/bin/sh
+# Network status, using Nerd Font icons.
+case $BLOCK_BUTTON in
+	1) setsid -f networkmanager_dmenu ;;
+	3) setsid -f "${TERMINAL:-st}" -e nmtui ;;
+esac
+
+wifi="" lan="" vpn=""
+for dev in /sys/class/net/*; do
+	name=${dev##*/}
+	state=$(cat "$dev/operstate" 2>/dev/null)
+	case $name in tun*|wg*) vpn=" "; continue ;; esac
+	if [ -d "$dev/wireless" ]; then
+		if [ "$state" = up ]; then
+			q=$(awk -v d="$name:" '$1 == d { print int($3 * 100 / 70) }' /proc/net/wireless)
+			wifi=" ${q}%"
+		else
+			[ -n "$wifi" ] || wifi=""
+		fi
+	elif [ -e "$dev/device" ] && [ "$state" = up ]; then
+		lan=" "
+	fi
+done
+
+out="$wifi$lan$vpn"
+printf '%s\n' "${out:-}"

@@ -1,0 +1,14 @@
+#!/bin/sh
+# Click to mute or unmute the default microphone. No gain controls here.
+case $BLOCK_BUTTON in
+	1)
+		wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle || exit 0
+		pkill -RTMIN+12 dwmblocks 2>/dev/null
+		;;
+esac
+
+state=$(wpctl get-volume @DEFAULT_AUDIO_SOURCE@ 2>/dev/null) || exit 0
+case "$state" in
+	*'[MUTED]'*) printf '\n' ;;
+	*) printf '\n' ;;
+esac

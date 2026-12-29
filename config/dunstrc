@@ -1,0 +1,34 @@
+[global]
+    monitor = 0
+    follow = keyboard
+    width = 370
+    height = (0, 350)
+    offset = (10, 28)
+    padding = 12
+    horizontal_padding = 14
+    frame_width = 2
+    frame_color = "#5e4b75"
+    corner_radius = 6
+    transparency = 0
+    font = MesloLGS Nerd Font 11
+    format = "<b>%s</b>\n%b"
+    separator_color = frame
+    mouse_left_click = do_action, close_current
+
+[urgency_low]
+    background = "#0b0b0e"
+    foreground = "#cccccc"
+    frame_color = "#2b2238"
+    timeout = 3
+
+[urgency_normal]
+    background = "#0b0b0e"
+    foreground = "#ffffff"
+    frame_color = "#5e4b75"
+    timeout = 5
+
+[urgency_critical]
+    background = "#2a0e12"
+    foreground = "#ffffff"
+    frame_color = "#e05252"
+    timeout = 10

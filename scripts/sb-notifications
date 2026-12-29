@@ -1,0 +1,39 @@
+#!/bin/sh
+# Dunst: left = history, middle = clear all, right = do-not-disturb.
+show_history() {
+	if command -v jq >/dev/null 2>&1; then
+		hist=$(dunstctl history 2>/dev/null | jq -r '.data[0][]? | "\(.appname.data): \(.summary.data) — \(.body.data | gsub("\\n"; " "))"')
+		if [ -n "$hist" ]; then
+			printf '%s\n' "$hist" | dmenu -i -l 15 -p 'Notifications:' >/dev/null
+		else
+			notify-send --app-name="Notifications" "Notifications" "There are no notifications in the history."
+		fi
+	else
+		dunstctl history-pop
+	fi
+}
+
+# Super+N uses the same notification history as the taskbar icon.
+if [ "$1" = "--menu" ]; then
+	show_history
+	exit
+fi
+
+case $BLOCK_BUTTON in
+	1) show_history ;;
+	2) dunstctl close-all ;;
+	3) dunstctl set-paused toggle ;;
+esac
+
+command -v dunstctl >/dev/null 2>&1 || { printf "\n"; exit 0; }
+paused=$(dunstctl is-paused 2>/dev/null)
+waiting=$(dunstctl count waiting 2>/dev/null || echo 0)
+if [ "$paused" = "true" ]; then
+	if [ "$waiting" -gt 0 ] 2>/dev/null; then
+		printf " %s\n" "$waiting"
+	else
+		printf "\n"
+	fi
+else
+	printf "\n"
+fi

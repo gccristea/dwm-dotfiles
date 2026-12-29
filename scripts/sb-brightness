@@ -1,0 +1,29 @@
+#!/bin/sh
+# Scroll to change display backlight in safe 10% steps.
+current=$(brightnessctl -c backlight get 2>/dev/null) || {
+	exit 0
+}
+maximum=$(brightnessctl -c backlight max 2>/dev/null) || {
+	exit 0
+}
+[ "$maximum" -gt 0 ] 2>/dev/null || exit 0
+
+case $BLOCK_BUTTON in
+	4|5)
+		percent=$((current * 100 / maximum))
+		if [ "$BLOCK_BUTTON" = 4 ]; then
+			percent=$((percent + 10))
+		else
+			percent=$((percent - 10))
+		fi
+		[ "$percent" -le 100 ] || percent=100
+		[ "$percent" -ge 0 ] || percent=0
+		target=$((maximum * percent / 100))
+		brightnessctl -c backlight set "$target" >/dev/null 2>&1 && pkill -RTMIN+13 dwmblocks 2>/dev/null
+		;;
+esac
+
+current=$(brightnessctl -c backlight get 2>/dev/null) || exit 0
+maximum=$(brightnessctl -c backlight max 2>/dev/null) || exit 0
+[ "$maximum" -gt 0 ] 2>/dev/null || exit 0
+printf ' %d%%\n' "$((current * 100 / maximum))"

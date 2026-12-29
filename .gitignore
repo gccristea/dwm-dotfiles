@@ -1,0 +1,17 @@
+# Build artifacts
+*.o
+*.d
+dwm/dwm
+dmenu/dmenu
+dmenu/stest
+st/st
+
+# Editor and OS files
+*~
+*.swp
+*.orig
+*.rej
+.DS_Store
+
+# Logs
+*.log

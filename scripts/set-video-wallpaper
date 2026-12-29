@@ -1,0 +1,42 @@
+#!/bin/sh
+
+image=$(realpath -- "$1") || exit 1
+[ -r "$image" ] || exit 1
+
+state_dir="$HOME/.local/state"
+pidfile="$state_dir/wallpaper-animated.pid"
+logfile="$state_dir/wallpaper-animated.log"
+mkdir -p "$state_dir"
+stop-video-wallpaper
+
+if ! command -v xwinwrap >/dev/null 2>&1; then
+	notify-send --app-name="Animated wallpaper" "Animated background unavailable" "Install xwinwrap-mmhobi7-git and try again."
+	exit 1
+fi
+
+ln -sfn "$image" "$state_dir/wallpaper-animated"
+: > "$logfile"
+
+start_wallpaper() {
+	wid_token=$1
+	xwinwrap -ni -s -st -sp -b -nf -fs -ov -fdt -- \
+		sh -c 'exec mpv --no-config --no-audio --loop-file=inf \
+			--vd-lavc-threads=1 --vo=x11 --framedrop=vo --osd-level=0 \
+			--panscan=1.0 --wid="$0" "$1"' \
+		"$wid_token" "$image" >>"$logfile" 2>&1 </dev/null &
+	pid=$!
+	echo "$pid" > "$pidfile"
+	sleep 1
+	kill -0 "$pid" 2>/dev/null
+}
+
+if ! start_wallpaper WID; then
+	printf '%s\n' 'Retrying xwinwrap with the %%WID placeholder.' >> "$logfile"
+	if start_wallpaper %WID; then
+		exit 0
+	fi
+	rm -f "$pidfile" "$state_dir/wallpaper-animated"
+	details=$(tail -n 25 "$logfile" | tr '\n' ' ')
+	notify-send --app-name="Animated wallpaper" "Animated background failed" "${details:-mpv closed without an error message.}"
+	exit 1
+fi

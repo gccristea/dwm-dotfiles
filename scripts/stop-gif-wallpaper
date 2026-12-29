@@ -1,0 +1,3 @@
+#!/bin/sh
+# Compatibility for an older static-wallpaper action that still calls this name.
+exec /usr/local/bin/stop-video-wallpaper "$@"

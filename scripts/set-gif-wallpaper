@@ -1,0 +1,3 @@
+#!/bin/sh
+# Compatibility for an older Thunar action that still calls this name.
+exec /usr/local/bin/set-video-wallpaper "$@"

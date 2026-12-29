@@ -1,0 +1,11 @@
+set recolor true
+set recolor-keephue true
+set recolor-lightcolor "#202326"
+set recolor-darkcolor "#fcfcfc"
+set default-bg "#141618"
+set default-fg "#fcfcfc"
+set statusbar-bg "#292c30"
+set statusbar-fg "#fcfcfc"
+set inputbar-bg "#292c30"
+set inputbar-fg "#fcfcfc"
+set selection-clipboard clipboard

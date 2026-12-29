@@ -1,0 +1,31 @@
+#!/bin/sh
+# Power menu (Super+Backspace)
+
+lock() {
+	muted=$(wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null | grep -c MUTED)
+	playerctl -a pause 2>/dev/null
+	wpctl set-mute @DEFAULT_AUDIO_SINK@ 1
+	slock
+	[ "$muted" = 0 ] && wpctl set-mute @DEFAULT_AUDIO_SINK@ 0
+	pkill -RTMIN+10 -x dwmblocks
+}
+
+menu() {
+	printf '%s\n' "󰌾  Lock screen" "󰤄  Suspend"
+	# Hibernation requires a swap partition.
+	swapon --show=TYPE --noheadings 2>/dev/null | grep -q partition && echo "󰒲  Hibernate"
+	printf '%s\n' "󰍃  Log out of DWM" "󰜉  Restart DWM" "󰤁  Reboot system" "󰐥  Shut down" "󰍹  Turn off displays"
+}
+
+case "$(menu | dmenu -i -l 8 -p '⚙ Power' \
+	-nb '#0b0b0e' -nf '#d6d1de' -sb '#5e4b75' -sf '#ffffff' \
+	-fn 'MesloLGS Nerd Font:size=11')" in
+	*Lock*) lock ;;
+	*Suspend) slock systemctl suspend ;;
+	*Hibernate) slock systemctl hibernate ;;
+	*"Log out of DWM") pkill -TERM -x -u "$(id -u)" dwm ;;
+	*"Restart DWM") pkill -HUP -x -u "$(id -u)" dwm ;;
+	*"Reboot system") systemctl reboot ;;
+	*"Shut down") systemctl poweroff ;;
+	*"Turn off displays") sleep 1; xset dpms force off ;;
+esac

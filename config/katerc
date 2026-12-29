@@ -1,0 +1,6 @@
+[UiSettings]
+ColorScheme=BreezeDark
+
+[KTextEditor Renderer]
+Auto Color Theme Selection=false
+Color Theme=Breeze Dark

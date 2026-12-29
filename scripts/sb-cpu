@@ -1,0 +1,18 @@
+#!/bin/sh
+# CPU usage percentage and temperature, when a sensor is available.
+case $BLOCK_BUTTON in
+	1) notify-send --app-name="CPU usage" "CPU" "$(ps axch -o comm,%cpu --sort=-%cpu | head -n 5 | awk 'NR == 1 { print "Most active applications:" } { printf "• %s — %s%%\n", $1, $2 }')" ;;
+	2) setsid -f "$TERMINAL" -e htop ;;
+esac
+
+read -r _ u n s i w q sq st _ < /proc/stat
+total=$((u + n + s + i + w + q + sq + st)); idle=$((i + w))
+cache="${XDG_RUNTIME_DIR:-/tmp}/sb-cpu"
+pt=0; pi=0
+[ -r "$cache" ] && read -r pt pi < "$cache"
+echo "$total $idle" > "$cache"
+dt=$((total - pt)); [ "$dt" -gt 0 ] || dt=1
+usage=$((100 * (dt - (idle - pi)) / dt))
+
+temp=$(sensors 2>/dev/null | awk '/^(Package id 0|Tctl|Core 0):/ { sub(/.*: *\+/, ""); sub(/\..*/, ""); print " " $0 "°C"; exit }')
+printf " %d%%%s\n" "$usage" "$temp"
