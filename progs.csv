@@ -75,9 +75,10 @@
 ,ffmpegthumbnailer,""
 ,poppler-glib,""
 ## Keys and passwords
-,gnome-keyring,""
+,kwallet,"KDE wallet for saved credentials"
+,kwallet-pam,"unlocks the KDE wallet on login"
+,kwalletmanager,"manage KDE wallet contents"
 ,libsecret,""
-,seahorse,""
 ## Network, phone, Bluetooth
 ,networkmanager,"manages the network"
 ,networkmanager-dmenu,""
@@ -125,7 +126,7 @@
 ## Terminal
 ,zsh,"is the shell"
 ## AUR packages
-A,bibata-cursor-theme-bin,"is the cursor theme."
+A,bibata-cursor-theme,"is the cursor theme."
 A,xwinwrap-mmhobi7-git,"provides a low-level X11 window for animated backgrounds"
 ## Packages built from repository folders
 G,dwm,""

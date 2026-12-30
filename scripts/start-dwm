@@ -1,5 +1,5 @@
 #!/bin/sh
-# Start the dwm session (called by Ly through dwm.desktop).
+# Start the dwm session from a display manager.
 export PATH="$HOME/.local/bin:$PATH"
 export TERMINAL=st BROWSER=firefox
 export CM_LAUNCHER=dmenu
@@ -11,11 +11,9 @@ export XDG_SESSION_TYPE=x11
 mkdir -p "$HOME/.local/state"
 exec >"$HOME/.local/state/dwm.log" 2>&1
 
-dbus-update-activation-environment --systemd DISPLAY XAUTHORITY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE QT_QPA_PLATFORMTHEME XCURSOR_THEME XCURSOR_SIZE
-if command -v gnome-keyring-daemon >/dev/null 2>&1; then
-	eval "$(gnome-keyring-daemon --start --components=secrets,pkcs11,ssh)"
-	export SSH_AUTH_SOCK GNOME_KEYRING_CONTROL
-	dbus-update-activation-environment --systemd SSH_AUTH_SOCK GNOME_KEYRING_CONTROL
+dbus-update-activation-environment DISPLAY XAUTHORITY XCURSOR_THEME XCURSOR_SIZE
+if [ -x /usr/lib/pam_kwallet_init ]; then
+	/usr/lib/pam_kwallet_init
 fi
 if command -v setxkbmap >/dev/null 2>&1; then
 	setxkbmap -layout ro -option caps:super

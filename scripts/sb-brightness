@@ -1,5 +1,5 @@
 #!/bin/sh
-# Scroll to change display backlight in safe 10% steps.
+# Scroll to change display backlight in 1% steps.
 current=$(brightnessctl -c backlight get 2>/dev/null) || {
 	exit 0
 }
@@ -12,9 +12,9 @@ case $BLOCK_BUTTON in
 	4|5)
 		percent=$((current * 100 / maximum))
 		if [ "$BLOCK_BUTTON" = 4 ]; then
-			percent=$((percent + 10))
+			percent=$((percent + 1))
 		else
-			percent=$((percent - 10))
+			percent=$((percent - 1))
 		fi
 		[ "$percent" -le 100 ] || percent=100
 		[ "$percent" -ge 0 ] || percent=0

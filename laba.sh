@@ -74,6 +74,7 @@ manualinstall() {
 
 maininstall() {
 	# Installs all needed programs from main repo.
+	pacman -Qq "$1" >/dev/null 2>&1 && return 0
 	whiptail --title "laba.sh Installation" --infobox "Installing \`$1\` ($n of $total). $1 $2" 9 70
 	installpkg "$1" || failed="$failed $1"
 }
@@ -92,16 +93,15 @@ gitmakeinstall() {
 }
 
 aurinstall() {
+	pacman -Qq "$1" >/dev/null 2>&1 && return 0
 	whiptail --title "laba.sh Installation" \
 		--infobox "Installing \`$1\` ($n of $total) from the AUR. $1 $2" 9 70
-	echo "$aurinstalled" | grep -q "^$1$" && return 0
 	manualinstall "$1" || failed="$failed $1"
 }
 
 installationloop() {
 	sed '/^#/d' "$progsfile" >/tmp/progs.csv
 	total=$(wc -l </tmp/progs.csv)
-	aurinstalled=$(pacman -Qqm)
 	while IFS=, read -r tag program comment; do
 		n=$((n + 1))
 		echo "$comment" | grep -q "^\".*\"$" &&
@@ -130,6 +130,7 @@ putconfig() {
 	put "$src/config/qt5ct.conf" "$c/qt5ct/qt5ct.conf"
 	put "$src/config/qt6ct.conf" "$c/qt6ct/qt6ct.conf"
 	put "$src/config/dwm-portals.conf" "$c/xdg-desktop-portal/dwm-portals.conf"
+	put "$src/config/helium-browser-flags.conf" "$c/helium-browser-flags.conf"
 	put "$src/config/xsettingsd.conf" "$c/xsettingsd/dwm.conf"
 	put "$src/config/fontconfig-meslo.conf" "$c/fontconfig/conf.d/50-dwm-meslo.conf"
 	put "$src/config/touchegg.conf" "$c/touchegg/touchegg.conf"
@@ -189,43 +190,73 @@ putsystem() {
 	install -Dm644 "$src/config/dwm.desktop" /usr/share/xsessions/dwm.desktop || failed="$failed dwm.desktop"
 }
 
+configure_kwallet_pam() {
+	# Ly starts the dwm session, so unlock KWallet through Ly's PAM stack.
+	pamfile=/etc/pam.d/ly
+	if [ ! -f "$pamfile" ]; then
+		dm_service=$(readlink -f /etc/systemd/system/display-manager.service 2>/dev/null)
+		dm_name=${dm_service##*/}
+		dm_name=${dm_name%.service}
+		pamfile="/etc/pam.d/$dm_name"
+		[ -n "$dm_name" ] && [ -f "$pamfile" ] || pamfile=/etc/pam.d/system-login
+	fi
+	[ -f "$pamfile" ] || {
+		failed="$failed kwallet PAM (missing $pamfile)"
+		return
+	}
+
+	has_auth=0
+	has_session=0
+	has_gnome=0
+	grep -Eq '^[[:space:]]*-?auth[[:space:]].*pam_kwallet5\.so' "$pamfile" && has_auth=1
+	grep -Eq '^[[:space:]]*-?session[[:space:]].*pam_kwallet5\.so' "$pamfile" && has_session=1
+	grep -q 'pam_gnome_keyring\.so' "$pamfile" && has_gnome=1
+	if [ "$has_auth" -eq 1 ] && [ "$has_session" -eq 1 ] && [ "$has_gnome" -eq 0 ]; then
+		return
+	fi
+	cp -p "$pamfile" "$pamfile.bak-$(date +%Y%m%d-%H%M%S)" || {
+		failed="$failed kwallet PAM backup"
+		return
+	}
+	if [ "$has_gnome" -eq 1 ]; then
+		sed -i '/pam_gnome_keyring\.so/d' "$pamfile"
+	fi
+	{
+		printf '\n# laba.sh: optional KDE Wallet login integration\n'
+		[ "$has_auth" -eq 1 ] || printf '%s\n' '-auth       optional    pam_kwallet5.so'
+		[ "$has_session" -eq 1 ] || printf '%s\n' '-session    optional    pam_kwallet5.so auto_start kwalletd=/usr/bin/ksecretd'
+	} >>"$pamfile"
+}
+
 services() {
 	whiptail --infobox "Enabling services..." 7 40
-	if ! systemctl is-enabled --quiet NetworkManager.service; then
-		for s in systemd-networkd.service systemd-networkd-wait-online.service iwd.service dhcpcd.service; do
-			systemctl is-enabled --quiet "$s" 2>/dev/null && systemctl disable "$s" >>"$log" 2>&1
-		done
+	other_network=0
+	for s in systemd-networkd.service iwd.service dhcpcd.service connman.service; do
+		if systemctl is-active --quiet "$s" || systemctl is-enabled --quiet "$s" 2>/dev/null; then
+			other_network=1
+		fi
+	done
+	if [ "$other_network" -eq 0 ] || systemctl is-active --quiet NetworkManager.service; then
+		systemctl enable NetworkManager.service >>"$log" 2>&1 || failed="$failed NetworkManager"
 	fi
-	systemctl enable NetworkManager.service bluetooth.service >>"$log" 2>&1 || failed="$failed NetworkManager/bluetooth"
+	systemctl enable bluetooth.service >>"$log" 2>&1 || failed="$failed bluetooth"
 	systemctl enable power-profiles-daemon.service >>"$log" 2>&1 || true
 	systemctl enable touchegg.service >>"$log" 2>&1 || true
 
-	# Preserve an already active UFW setup; otherwise activate firewalld first.
+	# Add KDE Connect rules only to a firewall that is already running.
 	if systemctl is-active --quiet ufw.service; then
 		ufw allow 1714:1764/tcp >>"$log" 2>&1 || failed="$failed UFW KDE Connect TCP rules"
 		ufw allow 1714:1764/udp >>"$log" 2>&1 || failed="$failed UFW KDE Connect UDP rules"
-	else
-		systemctl enable --now firewalld.service >>"$log" 2>&1 || failed="$failed firewalld"
-		if systemctl is-active --quiet firewalld.service; then
-			firewall-cmd --permanent --add-port=1714-1764/tcp >>"$log" 2>&1 || failed="$failed firewalld KDE Connect TCP rules"
-			firewall-cmd --permanent --add-port=1714-1764/udp >>"$log" 2>&1 || failed="$failed firewalld KDE Connect UDP rules"
-			firewall-cmd --reload >>"$log" 2>&1 || failed="$failed firewalld reload"
-		else
-			failed="$failed firewalld did not become active; KDE Connect firewall rules were not applied"
-		fi
+	elif systemctl is-active --quiet firewalld.service; then
+		firewall-cmd --permanent --add-port=1714-1764/tcp >>"$log" 2>&1 || failed="$failed firewalld KDE Connect TCP rules"
+		firewall-cmd --permanent --add-port=1714-1764/udp >>"$log" 2>&1 || failed="$failed firewalld KDE Connect UDP rules"
+		firewall-cmd --reload >>"$log" 2>&1 || failed="$failed firewalld reload"
 	fi
 
 	for s in sddm lightdm gdm plasmalogin greetd; do
 		systemctl is-enabled --quiet "$s.service" 2>/dev/null && systemctl disable "$s.service" >>"$log" 2>&1
 	done
-	if [ -f /etc/pam.d/ly ] && ! grep -q 'pam_gnome_keyring.so' /etc/pam.d/ly; then
-		cp /etc/pam.d/ly "/etc/pam.d/ly.bak-$(date +%Y%m%d-%H%M%S)"
-		sed -i -E \
-			-e '/^auth[[:space:]]+include[[:space:]]+/a -auth       optional    pam_gnome_keyring.so' \
-			-e '/^password[[:space:]]+include[[:space:]]+/a -password   optional    pam_gnome_keyring.so    use_authtok' \
-			-e '/^session[[:space:]]+include[[:space:]]+/a -session    optional    pam_gnome_keyring.so    auto_start' \
-			/etc/pam.d/ly
-	fi
+	configure_kwallet_pam
 	if [ -f /usr/lib/systemd/system/ly@.service ]; then
 		systemctl disable getty@tty2.service >>"$log" 2>&1
 		systemctl enable ly@tty2.service >>"$log" 2>&1 || failed="$failed ly"
